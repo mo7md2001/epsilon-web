@@ -89,3 +89,9 @@ footer{padding:38px 0 46px}
   .sec{padding:48px 0}
   .mods li{grid-template-columns:34px 1fr;gap:4px 12px}
 }
+
+/* Arabic typography: no tracking or uppercase on Arabic, and the mono face has no Arabic glyphs */
+html[dir=rtl] .mono,html[dir=rtl] .eyebrow,html[dir=rtl] .chips li,html[dir=rtl] .brand{font-family:var(--sans);letter-spacing:0;text-transform:none;font-weight:600}
+html[dir=rtl] .eyebrow{font-size:12.5px}
+html[dir=rtl] .chips li{font-size:12px}
+html[dir=rtl] .mods .n,html[dir=rtl] .step .n{font-family:var(--mono)}
