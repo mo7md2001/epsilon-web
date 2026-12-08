@@ -1,74 +1,127 @@
 <!doctype html>
-<html lang="en" dir="ltr">
-  <head>
-    <meta charset="utf-8" />
-    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-    <meta name="color-scheme" content="light" />
-    <link rel="icon" href="data:," />
-    <title>Epsilon</title>
-    <link rel="stylesheet" href="css/style.css">
-  </head>
-  <body>
-    <div id="loginScreen">
-      <form class="logincard" id="loginForm" autocomplete="off">
-        <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:10px">
-          <span class="lbrand">Epsilon</span>
-          <button class="btn secondary small" id="loginLangBtn" type="button">العربية</button>
-        </div>
-        <h1 id="loginTitle">Sign in to Epsilon</h1>
-        <p class="lsub" id="loginSub">Use the username and password your admin gave you.</p>
-        <label class="fl" for="loginUser" id="loginUserLabel">Username</label>
-        <input id="loginUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <label class="fl" for="loginPass" id="loginPassLabel">Password</label>
-        <input id="loginPass" type="password" autocomplete="current-password">
-        <div class="loginerr" id="loginErr" role="alert"></div>
-        <button class="btn" id="loginBtn" type="submit" style="width:100%;margin-top:16px">Sign in</button>
-        <p class="lsub" id="noSignupNote" style="margin-top:12px"></p>
-        <p class="lsub" id="deviceNote" style="margin-top:6px"></p>
-      </form>
-      <form class="logincard" id="setupForm" autocomplete="off" style="display:none">
-        <div class="lbrand">Epsilon</div>
-        <h1 id="setupTitle">Set up your admin account</h1>
-        <p class="lsub" id="setupSub"></p>
-        <label class="fl" for="setupUser" id="setupUserLabel">Username</label>
-        <input id="setupUser" type="text" autocomplete="username" autocapitalize="none" spellcheck="false">
-        <label class="fl" for="setupPass" id="setupPassLabel">Password</label>
-        <input id="setupPass" type="password" autocomplete="new-password">
-        <label class="fl" for="setupPass2" id="setupPass2Label">Confirm password</label>
-        <input id="setupPass2" type="password" autocomplete="new-password">
-        <div class="loginerr" id="setupErr" role="alert"></div>
-        <button class="btn" id="setupBtn" type="submit" style="width:100%;margin-top:16px">Create admin account &amp; sign in</button>
-        <p class="lsub" id="setupNoSignup" style="margin-top:12px"></p>
-      </form>
-      <form class="logincard" id="changeForm" autocomplete="off" style="display:none">
-        <div class="lbrand">Epsilon</div>
-        <h1 id="changeTitle">Set your own password</h1>
-        <p class="lsub" id="changeSub"></p>
-        <label class="fl" for="changePass" id="changePassLabel">New password</label>
-        <input id="changePass" type="password" autocomplete="new-password">
-        <label class="fl" for="changePass2" id="changePass2Label">Confirm password</label>
-        <input id="changePass2" type="password" autocomplete="new-password">
-        <div class="loginerr" id="changeErr" role="alert"></div>
-        <button class="btn" id="changeBtn" type="submit" style="width:100%;margin-top:16px">Save password &amp; sign in</button>
-      </form>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Epsilon — نظام إدارة أعمال يعمل على جهازك</title>
+<meta name="description" content="Epsilon: نظام إدارة مبيعات ومخزون وحسابات للشركات الصغيرة — فواتير بيع وشراء، مخزون، كشوف حساب، عمولات، CRM وعروض أسعار. عربي وإنجليزي، ويعمل بدون إنترنت.">
+<meta name="theme-color" content="#f5f2ea">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Epsilon — نظام إدارة أعمال يعمل على جهازك">
+<meta property="og:description" content="فواتير، مخزون، حسابات وعملاء في نظام واحد. جرّبه على بيانات تجريبية بدون تسجيل.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;600;700&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/landing.css">
+</head>
+<body>
+<header class="hd"><div class="wrap hd-in">
+  <a class="brand" href="index.html"><span class="dot"></span>EPSILON</a>
+  <nav class="hd-nav">
+    <a href="#modules" data-t="navModules">الوحدات</a>
+    <a href="#screens" data-t="navScreens">الشاشات</a>
+    <a href="#try" data-t="navTry">طريقة التجربة</a>
+  </nav>
+  <div class="hd-act">
+    <button class="btn btn-lang" id="langBtn" type="button">EN</button>
+    <a class="btn btn-solid" href="app.html?demo=1" data-t="openDemo">افتح الديمو</a>
+  </div>
+</div></header>
+
+<section class="hero"><div class="wrap hero-in">
+  <div>
+    <span class="eyebrow" data-t="heroKicker">نظام إدارة أعمال · يعمل بدون إنترنت</span>
+    <h1 data-t="heroH1">فاتورتك ومخزونك وعملاءك،<br>في نظام واحد على جهازك.</h1>
+    <p class="lead" data-t="heroLead">Epsilon بيدير المبيعات والمخزون والحسابات لشركة صغيرة: فواتير بيع وشراء، مخزون بيتحرك لوحده، كشوف حساب للعملاء والموردين، عمولات الموظفين، وCRM للعملاء المحتملين — بواجهة عربية وإنجليزية، وبيشتغل بدون إنترنت.</p>
+    <div class="hero-cta">
+      <a class="btn btn-solid btn-lg" href="app.html?demo=1" data-t="openDemo">افتح الديمو</a>
+      <a class="btn btn-ghost btn-lg" href="#screens" data-t="seeScreens">شوف الشاشات</a>
     </div>
-    <div id="appShell" style="display:none">
-    <header class="topbar">
-      <button class="iconbtn" id="menuBtn" aria-label="Menu">&#9776;</button>
-      <span class="brand">Epsilon</span>
-      <span class="spacer"></span>
-      <span class="userchip" id="currentUserChip"></span>
-      <button class="iconbtn" id="langBtn" type="button">العربية</button>
-      <button class="iconbtn" id="logoutBtn" type="button">Sign out</button>
-    </header>
-    <div class="layout">
-      <nav class="side" id="sideNav" aria-label="Main"></nav>
-      <main id="app" tabindex="-1"></main>
-    </div>
-    </div>
-    <div id="printDoc"></div>
-    <div id="toast" role="status"></div>
-    <div id="modalRoot"></div>
-<script src="js/app.js"></script>
+    <ul class="chips">
+      <li data-t="chip1">بياناتك على جهازك</li>
+      <li data-t="chip2">بدون اشتراك</li>
+      <li data-t="chip3">عربي / إنجليزي</li>
+      <li data-t="chip4">يشتغل أوفلاين</li>
+    </ul>
+  </div>
+  <figure class="hero-shot">
+    <div class="frame"><img data-shot="dash" alt="لوحة التحكم في Epsilon" width="980" height="551"></div>
+    <figcaption class="mono" data-t="heroCap">لوحة التحكم — بيانات تجريبية</figcaption>
+  </figure>
+</div></section>
+
+<section class="sec" id="modules"><div class="wrap">
+  <div class="sec-head">
+    <span class="mono">01 / <span data-t="navModules">الوحدات</span></span>
+    <h2 data-t="modH2">كل اللي محتاجه محل أو شركة صغيرة، من غير برامج مركّبة</h2>
+  </div>
+  <ol class="mods">
+    <li><span class="n">01</span><div><b data-t="m1t">لوحة التحكم</b><p data-t="m1d">مبيعات اليوم والشهر، المستحقات على العملاء، قيمة المخزون، وصافي الربح — أرقام محسوبة من الفواتير نفسها.</p></div></li>
+    <li><span class="n">02</span><div><b data-t="m2t">فواتير البيع والشراء</b><p data-t="m2d">بنود بكميات وأسعار، خصم، دفعة أولى وقت الفاتورة، وحالة لكل فاتورة (مسددة / جزئية / غير مسددة).</p></div></li>
+    <li><span class="n">03</span><div><b data-t="m3t">المخزون</b><p data-t="m3d">الكمية بتتخصم وتتضاف مع كل فاتورة، تنبيه للحد الأدنى، وتسوية جرد بتسجّل الفرق في سجل الحركة.</p></div></li>
+    <li><span class="n">04</span><div><b data-t="m4t">العملاء والموردون</b><p data-t="m4d">رصيد جاري وكشف حساب لكل طرف: كل فاتورة وكل دفعة وكل رصيد افتتاحي في مكان واحد.</p></div></li>
+    <li><span class="n">05</span><div><b data-t="m5t">المدفوعات</b><p data-t="m5d">كاش أو بنك، مرتبطة بفاتورة أو دفعة عامة على الحساب، مع إمكانية إلغاء الدفعة وتسجيلها في سجل النشاط.</p></div></li>
+    <li><span class="n">06</span><div><b data-t="m6t">العمولات</b><p data-t="m6d">نسبة لكل موظف، بتتحسب من كل فاتورة بيع، وبتتقفل مدفوعة أو غير مدفوعة مع إجماليات.</p></div></li>
+    <li><span class="n">07</span><div><b data-t="m7t">CRM وعروض الأسعار</b><p data-t="m7d">خط صفقات بمراحل، متابعات بتاريخ وملاحظات، وتحويل عرض السعر لفاتورة بيع بضغطة.</p></div></li>
+    <li><span class="n">08</span><div><b data-t="m8t">المستخدمون والصلاحيات</b><p data-t="m8d">حساب لكل شخص باسم مستخدم وكلمة مرور، دور أدمن أو مبيعات، وسجل نشاط بيسجّل كل تعديل.</p></div></li>
+    <li><span class="n">09</span><div><b data-t="m9t">التقارير</b><p data-t="m9d">مبيعات ومصروفات وربح حسب الفترة، مكسب كل صنف، وأداء الموظفين — مع تصدير CSV.</p></div></li>
+    <li><span class="n">10</span><div><b data-t="m10t">نسخة احتياطية</b><p data-t="m10d">تصدير ملف واحد فيه كل البيانات والحسابات، واستيراده على جهاز تاني — البيانات والحسابات بتتنقل مع بعض.</p></div></li>
+  </ol>
+</div></section>
+
+<section class="sec sec-alt" id="screens"><div class="wrap">
+  <div class="sec-head">
+    <span class="mono">02 / <span data-t="navScreens">الشاشات</span></span>
+    <h2 data-t="screensH2">شوف جوه قبل ما تدوس</h2>
+  </div>
+  <div class="shots">
+    <figure><div class="frame"><img data-shot="dash" alt="لوحة التحكم" width="980" height="551"></div><figcaption class="mono" data-t="s1cap">لوحة التحكم — مبيعات، مستحقات، قيمة المخزون وصافي الربح</figcaption></figure>
+    <figure><div class="frame"><img data-shot="sales" alt="فواتير البيع" width="980" height="551"></div><figcaption class="mono" data-t="s2cap">فواتير البيع — المدفوع والمتبقي والحالة على كل سطر</figcaption></figure>
+    <figure><div class="frame"><img data-shot="stock" alt="المخزون" width="980" height="551"></div><figcaption class="mono" data-t="s3cap">المخزون — الكمية وسعر الشراء وقيمة كل صنف</figcaption></figure>
+    <figure><div class="frame"><img data-shot="crm" alt="العملاء المحتملون" width="980" height="551"></div><figcaption class="mono" data-t="s4cap">العملاء المحتملون — خط صفقات بمتابعات وتحويل لعرض سعر</figcaption></figure>
+  </div>
+  <p class="note" data-t="shotsNote">كل الشاشات دي من التطبيق نفسه وهو شغال على بيانات DEMO.</p>
+</div></section>
+
+<section class="sec" id="try"><div class="wrap">
+  <div class="sec-head">
+    <span class="mono">03 / <span data-t="navTry">طريقة التجربة</span></span>
+    <h2 data-t="tryH2">تلات خطوات، ومن غير تسجيل</h2>
+  </div>
+  <div class="steps">
+    <div class="step"><span class="n">01</span><h3 data-t="t1t">افتح الديمو</h3><p data-t="t1d">الصفحة بتعمل حساب أدمن تجريبي وبتدخّلك على طول.</p></div>
+    <div class="step"><span class="n">02</span><h3 data-t="t2t">اتحرك في النظام</h3><p data-t="t2d">فاتورة بيع، مخزون، دفعة، عمولة — كله على بيانات DEMO آمنة.</p></div>
+    <div class="step"><span class="n">03</span><h3 data-t="t3t">امسح التجريبي</h3><p data-t="t3d">من الإعدادات: «مسح البيانات التجريبية» بيمسح سجلات DEMO بس.</p></div>
+  </div>
+  <div class="why">
+    <div><b data-t="w1t">بياناتك على جهازك</b><p data-t="w1d">مفيش سيرفر ومفيش حساب عند حد — كل حاجة محفوظة في المتصفح على الجهاز.</p></div>
+    <div><b data-t="w2t">بيشتغل بدون نت</b><p data-t="w2d">بعد أول تحميل، تقدر تسجّل فواتير وتدفع من غير اتصال.</p></div>
+    <div><b data-t="w3t">عربي وإنجليزي</b><p data-t="w3d">الواجهة كاملة بالعربي RTL وبالإنجليزي LTR، والتبديل من جوه التطبيق.</p></div>
+  </div>
+</div></section>
+
+<section class="band"><div class="wrap band-in">
+  <div>
+    <h2 data-t="ctaH2">جرّبه دلوقتي — من غير تسجيل</h2>
+    <p data-t="ctaP">بيفتح على بيانات جاهزة. مفيش تركيب ومفيش دفع.</p>
+  </div>
+  <a class="btn btn-light btn-lg" href="app.html?demo=1" data-t="openDemo">افتح الديمو</a>
+</div></section>
+
+<footer><div class="wrap f-in">
+  <div>
+    <b>EPSILON</b>
+    <p data-t="footNote">نسخة عرض — الحسابات والبيانات بتتحفظ في المتصفح على الجهاز ده.</p>
+  </div>
+  <div class="f-links">
+    <a href="https://wa.me/201063705088" target="_blank" rel="noopener">WhatsApp</a>
+    <a href="tel:+201063705088" class="mono" dir="ltr">0106 370 5088</a>
+  </div>
+</div></footer>
+
+<div class="lb" id="lb" hidden><button type="button" id="lbClose" data-t="closeLb">إغلاق ✕</button><img id="lbImg" alt=""></div>
+<script src="shots-a.js"></script>
+<script src="shots-b.js"></script>
+<script src="js/landing.js"></script>
 </body>
 </html>
