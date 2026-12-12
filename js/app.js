@@ -260,6 +260,23 @@ ar:{ dir:"rtl", langName:"English",
   finAllTime:"الإجمالي الكلي (كل الفترات)", salesCol:"المبيعات", collectedCol:"المحصّل", paidOutCol:"المدفوع للموردين",
   cashNet:"صافي حركة الكاش", monthCol:"الشهر", overpaidStatus:"مدفوعة + زيادة"
 }};
+/* returns + sorting strings (added for the showroom-standard pass) */
+T.en.returns="Returns"; T.en.returnBtn="Return"; T.en.returnTitle="Return items";
+T.en.returnQty="Return qty"; T.en.refundMethod="Refund as"; T.en.refundCash="Cash refund";
+T.en.refundCredit="Credit on his account"; T.en.returnedOk="Return saved";
+T.en.returnNote="Reason (optional)"; T.en.nothingToReturn="Nothing left to return on this invoice.";
+T.en.returnedAlready="Returned"; T.en.txReturn="Return"; T.en.txRefund="Refund paid to customer";
+T.en.sortBy="Sort"; T.en.sortNewest="Newest first"; T.en.sortOldest="Oldest first";
+T.en.sortTotalHigh="Total — high"; T.en.sortTotalLow="Total — low"; T.en.sortName="Name A-Z";
+T.en.sortPriceHigh="Price — high"; T.en.sortPriceLow="Price — low"; T.en.sortStockLow="Stock — low";
+T.ar.returns="المرتجعات"; T.ar.returnBtn="مرتجع"; T.ar.returnTitle="إرجاع أصناف";
+T.ar.returnQty="الكمية المرتجعة"; T.ar.refundMethod="طريقة الاسترداد"; T.ar.refundCash="استرداد كاش";
+T.ar.refundCredit="رصيد على حسابه"; T.ar.returnedOk="تم تسجيل المرتجع";
+T.ar.returnNote="السبب (اختياري)"; T.ar.nothingToReturn="مفيش أصناف متبقية للإرجاع في الفاتورة دي.";
+T.ar.returnedAlready="مرتجع"; T.ar.txReturn="مرتجع"; T.ar.txRefund="استرداد للعميل";
+T.ar.sortBy="ترتيب"; T.ar.sortNewest="الأحدث أولاً"; T.ar.sortOldest="الأقدم أولاً";
+T.ar.sortTotalHigh="الإجمالي — الأعلى"; T.ar.sortTotalLow="الإجمالي — الأقل"; T.ar.sortName="الاسم أ-ي";
+T.ar.sortPriceHigh="السعر — الأعلى"; T.ar.sortPriceLow="السعر — الأقل"; T.ar.sortStockLow="المخزون — الأقل";
 function t(k){ var L=(DB&&DB.settings.lang)||"en"; return (T[L]&&T[L][k])||T.en[k]||k; }
 function lang(){ return (DB&&DB.settings.lang)||"en"; }
 
@@ -275,8 +292,8 @@ function blankState(){
     ],
     products:[], customers:[], suppliers:[],
     salesInvoices:[], purchaseInvoices:[], payments:[], expenses:[],
-    commissions:[], leads:[], quotations:[], movements:[], activity:[],
-    counters:{ sales:1001, purchase:5001, quote:2001 }
+    commissions:[], leads:[], quotations:[], movements:[], activity:[], returns:[],
+    counters:{ sales:1001, purchase:5001, quote:2001, return:3001 }
   };
 }
 var DB = blankState();
@@ -350,6 +367,9 @@ function load(){
     var raw = localStorage.getItem(LS_KEY);
     if(raw){ var parsed = JSON.parse(raw); if(parsed && parsed.v===1 && parsed.users){ DB = parsed; } }
   }catch(e){ /* corrupted storage: start empty rather than blank-screen */ DB = blankState(); }
+  if(!DB.returns) DB.returns=[];
+  if(!DB.counters) DB.counters={ sales:1001, purchase:5001, quote:2001, return:3001 };
+  if(!DB.counters.return) DB.counters.return=3001;
   normalizeUsers();
 }
 function save(){
@@ -391,6 +411,8 @@ function customerBalance(cid){
   var c=customerById(cid); var bal=c?num(c.openingBalance):0;
   DB.salesInvoices.forEach(function(inv){ if(inv.customerId===cid && inv.status!=="cancelled") bal+=num(inv.total); });
   DB.payments.forEach(function(p){ if(!p.voided && p.dir==="in" && p.partyId===cid) bal-=num(p.amount); });
+  (DB.returns||[]).forEach(function(r){ if(r.customerId===cid) bal-=num(r.total); });
+  DB.payments.forEach(function(p){ if(!p.voided && p.dir==="out" && p.partyId===cid) bal+=num(p.amount); });
   return bal;
 }
 function supplierBalance(sid){
@@ -408,12 +430,13 @@ function salesTotals(){
   var rev=0,cogs=0;
   DB.salesInvoices.forEach(function(inv){ if(inv.status==="cancelled") return; rev+=num(inv.total);
     inv.items.forEach(function(it){ cogs+=num(it.qty)*num(it.cost); }); });
+  (DB.returns||[]).forEach(function(r){ rev-=num(r.total); r.items.forEach(function(it){ cogs-=num(it.qty)*num(it.cost); }); });
   return {revenue:rev, cogs:cogs, gross:rev-cogs};
 }
 function expensesTotal(){ return DB.expenses.reduce(function(s,e){return s+num(e.amount);},0); }
 function commissionsPaidTotal(){ return DB.commissions.filter(function(c){return c.paid;}).reduce(function(s,c){return s+num(c.amount);},0); }
 function netProfit(){ var st=salesTotals(); return st.gross - expensesTotal() - commissionsPaidTotal(); }
-function collectedTotal(){ return DB.payments.filter(function(p){return !p.voided && p.dir==="in";}).reduce(function(s,p){return s+num(p.amount);},0); }
+function collectedTotal(){ return DB.payments.filter(function(p){return !p.voided && p.dir==="in";}).reduce(function(s,p){return s+num(p.amount);},0) - (DB.returns||[]).filter(function(r){return r.method==="cash";}).reduce(function(s,r){return s+num(r.total);},0); }
 function receivablesTotal(){ return DB.customers.reduce(function(s,c){ var b=customerBalance(c.id); return s+(b>0?b:0); },0); }
 function payablesTotal(){ return DB.suppliers.reduce(function(s,x){ var b=supplierBalance(x.id); return s+(b>0?b:0); },0); }
 function inventoryValue(){ return DB.products.reduce(function(s,p){return s+num(p.qty)*num(p.cost);},0); }
@@ -449,7 +472,7 @@ function partyTotals(kind, id){
 var ui = { view:"dashboard", search:"", lowOnly:false, stmtCustomer:null, stmtSupplier:null,
   repType:"sales", repFrom:"", repTo:"", leadView:"kanban", histProduct:null,
   invSearch:"", invLowOnly:false, paySearch:"", commSearch:"", commProdSearch:"", accSearch:"", accMethod:"",
-  custSearch:"", suppSearch:"", salesSearch:"", payFrom:"", payTo:"", payDir:"", finFrom:"", finTo:"" };
+  custSearch:"", suppSearch:"", salesSearch:"", salesSort:"newest", prodSort:"", payFrom:"", payTo:"", payDir:"", finFrom:"", finTo:"" };
 var ADMIN_ONLY = { expenses:1, financials:1, activity:1, settings:1, users:1 };
 var NAV = [
   {sec:"secMain", items:[["dashboard"]]},
@@ -706,9 +729,20 @@ function vProducts(){
     if(q && (p.name+" "+(p.category||"")+" "+(p.brand||"")+" "+(p.model||"")).toLowerCase().indexOf(q)<0) return false;
     return true;
   });
+  if(ui.prodSort==="name") list=list.slice().sort(function(a,b){return String(a.name).localeCompare(String(b.name));});
+  else if(ui.prodSort==="priceHigh") list=list.slice().sort(function(a,b){return num(b.price)-num(a.price);});
+  else if(ui.prodSort==="priceLow") list=list.slice().sort(function(a,b){return num(a.price)-num(b.price);});
+  else if(ui.prodSort==="stockLow") list=list.slice().sort(function(a,b){return num(a.qty)-num(b.qty);});
   var h='<h1>'+esc(t("products"))+'</h1><div class="sub">'+esc(t("addStockNote"))+'</div>';
   h+='<div class="toolbar"><div class="fld grow"><label>'+esc(t("search"))+'</label><input id="prodSearch" value="'+esc(ui.search)+'" placeholder="'+esc(t("searchPh"))+'"></div>'
     +'<div class="fld"><label>'+esc(t("filter"))+'</label><select id="lowSel"><option value="">'+esc(t("all"))+'</option><option value="1"'+(ui.lowOnly?" selected":"")+'>'+esc(t("lowOnly"))+'</option></select></div>'
+    +'<div class="fld"><label>'+esc(t("sortBy"))+'</label><select id="prodSortSel">'
+    +'<option value=""'+(!ui.prodSort?" selected":"")+'>'+esc(t("all"))+'</option>'
+    +'<option value="name"'+(ui.prodSort==="name"?" selected":"")+'>'+esc(t("sortName"))+'</option>'
+    +'<option value="priceHigh"'+(ui.prodSort==="priceHigh"?" selected":"")+'>'+esc(t("sortPriceHigh"))+'</option>'
+    +'<option value="priceLow"'+(ui.prodSort==="priceLow"?" selected":"")+'>'+esc(t("sortPriceLow"))+'</option>'
+    +'<option value="stockLow"'+(ui.prodSort==="stockLow"?" selected":"")+'>'+esc(t("sortStockLow"))+'</option>'
+    +'</select></div>'
     +'<button class="btn" data-act="product-new">'+esc(t("addProduct"))+'</button>'
     +'<button class="btn secondary" data-act="csv" data-mod="products">'+esc(t("exportCsv"))+'</button></div>';
   if(ui.histProduct){ var hp=productById(ui.histProduct); if(hp) h+=priceHistoryHtml(hp); }
@@ -832,9 +866,87 @@ function invoiceTable(list, kind){
       +'<td>'+statusPill(inv)+'</td><td><div class="rowflex" style="gap:6px;flex-wrap:nowrap">'
       +'<button class="btn secondary small" data-act="inv-print" data-kind="'+kind+'" data-id="'+inv.id+'">'+esc(t("print"))+'</button>'
       +(inv.status!=="cancelled"?'<button class="btn secondary small" data-act="inv-pay" data-kind="'+kind+'" data-id="'+inv.id+'">'+esc(t("addPayment"))+'</button>'
+      +(kind==="sales"?'<button class="btn secondary small" data-act="inv-return" data-id="'+inv.id+'">'+esc(t("returnBtn"))+'</button>':"")
       +'<button class="btn danger small" data-act="inv-cancel" data-kind="'+kind+'" data-id="'+inv.id+'">'+esc(t("cancelInvoice"))+'</button>':"")
       +'</div></td></tr>';
-    h+='<tr><td colspan="9" style="background:var(--soft);white-space:normal"><small>'+inv.items.map(function(it){return esc(it.name)+" × "+fmtN(it.qty)+" @ "+money(it.price);}).join(" · ")+(num(inv.discount)?' · '+esc(t("discount"))+': '+money(inv.discount):"")+'</small></td></tr>';
+    h+='<tr><td colspan="9" style="background:var(--soft);white-space:normal"><small>'+inv.items.map(function(it){return esc(it.name)+" × "+fmtN(it.qty)+" @ "+money(it.price);}).join(" · ")+(num(inv.discount)?' · '+esc(t("discount"))+': '+money(inv.discount):"")+(kind==="sales"&&invoiceReturnedTotal(inv.id)?' · <strong>'+esc(t("returnedAlready"))+': '+money(invoiceReturnedTotal(inv.id))+'</strong>':"")+'</small></td></tr>';
+  });
+  return h+'</table></div>';
+}
+/* ---------------- Returns (credit notes) ----------------
+   A return puts the goods back in stock and takes the returned value off what
+   the customer owes. When the shop hands cash back, that refund is recorded as
+   money out so the balance is not reduced twice. */
+function invoiceReturnedQty(invId, productId){
+  return (DB.returns||[]).filter(function(r){ return r.invoiceId===invId; }).reduce(function(s,r){
+    return s + r.items.filter(function(it){ return it.productId===productId; }).reduce(function(x,it){ return x+num(it.qty); },0);
+  },0);
+}
+function invoiceReturnedTotal(invId){
+  return (DB.returns||[]).filter(function(r){ return r.invoiceId===invId; }).reduce(function(s,r){ return s+num(r.total); },0);
+}
+function returnForm(invId){
+  var inv=DB.salesInvoices.find(function(x){return x.id===invId;}); if(!inv || inv.status==="cancelled") return;
+  var rows=inv.items.filter(function(it){ return num(it.qty)-invoiceReturnedQty(inv.id,it.productId) > 0.0001; });
+  if(!rows.length){ toast(t("nothingToReturn")); return; }
+  var body='<div class="sub">'+esc(t("invoice"))+' <strong>'+esc(inv.number)+'</strong> — '+esc(inv.partyName||"")+'</div>'
+    +'<div class="tablewrap"><table><tr><th>'+esc(t("product"))+'</th><th class="num">'+esc(t("quantity"))+'</th><th class="num">'+esc(t("returnedAlready"))+'</th><th class="num">'+esc(t("returnQty"))+'</th></tr>';
+  rows.forEach(function(it,i){
+    var already=invoiceReturnedQty(inv.id,it.productId), maxq=num(it.qty)-already;
+    body+='<tr><td class="wrapcell">'+esc(it.name)+'<div style="color:var(--muted);font-size:12px">'+money(it.price)+'</div></td>'
+      +'<td class="num">'+fmtN(it.qty)+'</td><td class="num">'+fmtN(already)+'</td>'
+      +'<td class="num"><input class="ret-qty" data-i="'+i+'" type="number" step="0.01" min="0" max="'+maxq+'" value="0" style="max-width:110px"></td></tr>';
+  });
+  body+='</table></div><div class="grid2"><div>'+fld(t("refundMethod"),'<select id="ret_method"><option value="cash">'+esc(t("refundCash"))+'</option><option value="credit">'+esc(t("refundCredit"))+'</option></select>')+'</div>'
+    +'<div>'+fld(t("date"),inp("ret_date",todayStr(),"date"))+'</div></div>'
+    +fld(t("returnNote"),inp("ret_note",""))
+    +'<h3>'+esc(t("total"))+': <span id="retTotal">0</span></h3>';
+  openModal(t("returnTitle")+" — "+inv.number, body, '<button type="button" class="btn" id="retSave">'+esc(t("save"))+'</button>', true);
+  function recalc(){
+    var tot=0;
+    document.querySelectorAll(".ret-qty").forEach(function(el){
+      var i=Number(el.getAttribute("data-i")); var it=rows[i]; if(!it) return;
+      var maxq=num(it.qty)-invoiceReturnedQty(inv.id,it.productId);
+      tot+=Math.min(Math.max(num(el.value),0),maxq)*num(it.price);
+    });
+    var el2=document.getElementById("retTotal"); if(el2) el2.textContent=money(tot);
+  }
+  document.querySelectorAll(".ret-qty").forEach(function(el){ el.addEventListener("input",recalc); });
+  recalc();
+  document.getElementById("retSave").addEventListener("click",function(){
+    var picked=[];
+    document.querySelectorAll(".ret-qty").forEach(function(el){
+      var i=Number(el.getAttribute("data-i")); var it=rows[i]; if(!it) return;
+      var maxq=num(it.qty)-invoiceReturnedQty(inv.id,it.productId);
+      var q=Math.min(Math.max(num(el.value),0),maxq);
+      if(q>0) picked.push({productId:it.productId,name:it.name,qty:q,price:num(it.price),cost:num(it.cost)});
+    });
+    if(!picked.length) return formError(t("nothingToReturn"));
+    var total=picked.reduce(function(s,x){return s+x.qty*x.price;},0);
+    var method=document.getElementById("ret_method").value;
+    var date=document.getElementById("ret_date").value||todayStr();
+    var rec={id:uid("ret"), number:"RET-"+DB.counters.return, date:date, invoiceId:inv.id, invoiceNumber:inv.number,
+      customerId:inv.customerId, partyName:inv.partyName||"", items:picked, total:total, method:method,
+      note:(document.getElementById("ret_note")||{value:""}).value.trim(), createdById:me().id, createdByName:me().name};
+    DB.counters.return++;
+    DB.returns.unshift(rec);
+    picked.forEach(function(it){ moveStock(it.productId, it.qty, "return", rec.number); });
+    if(method==="cash"){
+      DB.payments.unshift({id:uid("pay"),date:date,dir:"out",partyId:inv.customerId,partyName:inv.partyName||"",amount:total,method:"cash",invoiceId:inv.id,invoiceNumber:rec.number,note:t("txRefund"),createdById:me().id,createdByName:me().name});
+    }
+    logAct("create","Return "+rec.number+" on "+inv.number+" — "+money(total));
+    save(); closeModal(); toast(t("returnedOk")+" "+rec.number); render();
+  });
+}
+function returnsTable(){
+  var list=(DB.returns||[]).slice().sort(function(a,b){ return a.date<b.date?1:-1; });
+  if(!list.length) return '<div class="empty">'+esc(t("noData"))+'</div>';
+  var h='<div class="tablewrap"><table><tr><th>'+esc(t("number"))+'</th><th>'+esc(t("date"))+'</th><th>'+esc(t("invoice"))+'</th><th>'+esc(t("customer"))+'</th><th class="num">'+esc(t("total"))+'</th><th>'+esc(t("refundMethod"))+'</th></tr>';
+  list.forEach(function(r){
+    h+='<tr><td><strong>'+esc(r.number)+'</strong></td><td>'+esc(r.date)+'</td><td>'+esc(r.invoiceNumber||"")+'</td>'
+      +'<td class="wrapcell">'+esc(r.partyName||"—")+'</td><td class="num">'+money(r.total)+'</td>'
+      +'<td>'+esc(r.method==="cash"?t("refundCash"):t("refundCredit"))+'</td></tr>'
+      +'<tr><td colspan="6" style="background:var(--soft);white-space:normal"><small>'+r.items.map(function(it){return esc(it.name)+" × "+fmtN(it.qty);}).join(" · ")+(r.note?" · "+esc(r.note):"")+'</small></td></tr>';
   });
   return h+'</table></div>';
 }
@@ -846,13 +958,25 @@ function vSales(){
     var hay=normS(inv.number+" "+(inv.partyName||"")+" "+(c?c.name:"")+" "+(c?c.phone||"":"")+" "+(c?c.whatsapp||"":""));
     return hay.indexOf(q)>=0;
   });
+  if(ui.salesSort==="oldest") list=list.slice().sort(function(a,b){return a.date<b.date?-1:1;});
+  else if(ui.salesSort==="totalHigh") list=list.slice().sort(function(a,b){return num(b.total)-num(a.total);});
+  else if(ui.salesSort==="totalLow") list=list.slice().sort(function(a,b){return num(a.total)-num(b.total);});
+  else list=list.slice().sort(function(a,b){return a.date>b.date?-1:1;});
   var resTotal=list.filter(function(inv){return inv.status!=="cancelled";}).reduce(function(s,inv){return s+num(inv.total);},0);
   var h='<h1>'+esc(t("sales"))+'</h1>'
     +'<div class="toolbar"><div class="fld grow"><label>'+esc(t("searchInvoiceTitle"))+'</label><input id="salesSearch" value="'+esc(ui.salesSearch)+'" placeholder="'+esc(t("searchInvoicePh"))+'"></div>'
+    +'<div class="fld"><label>'+esc(t("sortBy"))+'</label><select id="salesSortSel">'
+    +'<option value="newest"'+(ui.salesSort!=="oldest"&&ui.salesSort!=="totalHigh"&&ui.salesSort!=="totalLow"?" selected":"")+'>'+esc(t("sortNewest"))+'</option>'
+    +'<option value="oldest"'+(ui.salesSort==="oldest"?" selected":"")+'>'+esc(t("sortOldest"))+'</option>'
+    +'<option value="totalHigh"'+(ui.salesSort==="totalHigh"?" selected":"")+'>'+esc(t("sortTotalHigh"))+'</option>'
+    +'<option value="totalLow"'+(ui.salesSort==="totalLow"?" selected":"")+'>'+esc(t("sortTotalLow"))+'</option>'
+    +'</select></div>'
     +'<button class="btn" data-act="sales-new">'+esc(t("newInvoice"))+'</button>'
     +'<button class="btn secondary" data-act="csv" data-mod="sales">'+esc(t("exportCsv"))+'</button></div>';
   if(q) h+='<div class="sub">'+fmtN(list.length)+' '+esc(t("results"))+' · '+esc(t("totalOfResults"))+': <strong>'+money(resTotal)+'</strong></div>';
-  return h+invoiceTable(list,"sales");
+  h+=invoiceTable(list,"sales");
+  h+='<h2 style="margin-top:26px">'+esc(t("returns"))+'</h2>'+returnsTable();
+  return h;
 }
 function vPurchases(){
   var h='<h1>'+esc(t("purchases"))+'</h1><div class="rowflex" style="margin:12px 0"><button class="btn" data-act="purchase-new">'+esc(t("newPurchase"))+'</button>'
@@ -1135,6 +1259,8 @@ function statementHtml(kind, id){
   if(isCust){
     DB.salesInvoices.forEach(function(inv){ if(inv.customerId===id) txs.push({date:inv.date,label:t("txSale")+" "+inv.number+(inv.status==="cancelled"?" "+t("txCancelled"):""),debit:inv.status==="cancelled"?0:num(inv.total),sort:inv.date,by:userName(inv.employeeId)}); });
     DB.payments.forEach(function(p){ if(!p.voided&&p.dir==="in"&&p.partyId===id) txs.push({date:p.date,label:t("txPaymentIn")+((p.invoiceNumber||p.note)?" — "+(p.invoiceNumber||p.note):""),credit:num(p.amount),sort:p.date,by:payRecorder(p)}); });
+    (DB.returns||[]).forEach(function(r){ if(r.customerId===id) txs.push({date:r.date,label:t("txReturn")+" "+r.number+" — "+r.invoiceNumber,credit:num(r.total),sort:r.date,by:r.createdByName||""}); });
+    DB.payments.forEach(function(p){ if(!p.voided&&p.dir==="out"&&p.partyId===id&&String(p.invoiceNumber||"").indexOf("RET-")===0) txs.push({date:p.date,label:t("txRefund")+" "+p.invoiceNumber,debit:num(p.amount),sort:p.date,by:payRecorder(p)}); });
   } else {
     DB.purchaseInvoices.forEach(function(inv){ if(inv.supplierId===id) txs.push({date:inv.date,label:t("txPurchase")+" "+inv.number+(inv.status==="cancelled"?" "+t("txCancelled"):""),debit:inv.status==="cancelled"?0:num(inv.total),sort:inv.date,by:userName(inv.employeeId)}); });
     DB.payments.forEach(function(p){ if(!p.voided&&p.dir==="out"&&p.partyId===id) txs.push({date:p.date,label:t("txPaymentOut")+((p.invoiceNumber||p.note)?" — "+(p.invoiceNumber||p.note):""),credit:num(p.amount),sort:p.date,by:payRecorder(p)}); });
@@ -2042,6 +2168,7 @@ document.addEventListener("click",function(e){
     else if(act==="sales-new") invoiceForm("sales",null);
     else if(act==="purchase-new") invoiceForm("purchase",null);
     else if(act==="inv-print") printInvoice(b.getAttribute("data-kind"), id);
+    else if(act==="inv-return") returnForm(id);
     else if(act==="inv-cancel") cancelInvoice(b.getAttribute("data-kind"), id);
     else if(act==="inv-pay"){ var kind=b.getAttribute("data-kind"); var inv=(kind==="sales"?DB.salesInvoices:DB.purchaseInvoices).find(function(x){return x.id===id;});
       paymentForm({dir:kind==="sales"?"in":"out", partyId:kind==="sales"?inv.customerId:inv.supplierId, invoiceId:id}); }
@@ -2152,6 +2279,8 @@ document.addEventListener("input",function(e){
 });
 document.addEventListener("change",function(e){
   if(e.target.id==="lowSel"){ ui.lowOnly=e.target.value==="1"; render(); }
+  if(e.target.id==="salesSortSel"){ ui.salesSort=e.target.value; render(); }
+  if(e.target.id==="prodSortSel"){ ui.prodSort=e.target.value; render(); }
   if(e.target.id==="invLowSel"){ ui.invLowOnly=e.target.value==="1"; render(); }
   if(e.target.id==="accMethodSel"){ ui.accMethod=e.target.value; render(); }
   if(e.target.id==="payDirSel"){ ui.payDir=e.target.value; render(); }
