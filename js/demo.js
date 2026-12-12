@@ -267,3 +267,59 @@ document.addEventListener("click", function(e){
 document.addEventListener("change", function(e){
   if(e.target.id==="salesSortSel"){ ui.salesSort=e.target.value; render(); }
 });
+function vProducts(){
+  var q=ui.search.toLowerCase();
+  var list=DB.products.filter(function(p){
+    if(ui.lowOnly && !(num(p.qty)<=num(p.minStock))) return false;
+    if(q && (p.name+" "+(p.category||"")+" "+(p.brand||"")+" "+(p.model||"")).toLowerCase().indexOf(q)<0) return false;
+    return true;
+  });
+  list=list.slice().sort(function(a,b){
+    if(ui.prodSort==="name") return String(a.name).localeCompare(String(b.name));
+    if(ui.prodSort==="priceHigh") return num(b.price)-num(a.price);
+    if(ui.prodSort==="priceLow") return num(a.price)-num(b.price);
+    if(ui.prodSort==="stockLow") return num(a.qty)-num(b.qty);
+    return 0;
+  });
+  var h='<h1>'+esc(t("products"))+'</h1><div class="sub">'+esc(t("addStockNote"))+'</div>';
+  h+='<div class="toolbar"><div class="fld grow"><label>'+esc(t("search"))+'</label><input id="prodSearch" value="'+esc(ui.search)+'" placeholder="'+esc(t("searchPh"))+'"></div>'
+    +'<div class="fld"><label>'+esc(t("filter"))+'</label><select id="lowSel"><option value="">'+esc(t("all"))+'</option><option value="1"'+(ui.lowOnly?" selected":"")+'>'+esc(t("lowOnly"))+'</option></select></div>'
+    +'<div class="fld"><label>'+esc(t("sortBy"))+'</label><select id="prodSortSel">'
+    +'<option value=""'+(!ui.prodSort?" selected":"")+'>'+esc(t("all"))+'</option>'
+    +'<option value="name"'+(ui.prodSort==="name"?" selected":"")+'>'+esc(t("sortName"))+'</option>'
+    +'<option value="priceHigh"'+(ui.prodSort==="priceHigh"?" selected":"")+'>'+esc(t("sortPriceHigh"))+'</option>'
+    +'<option value="priceLow"'+(ui.prodSort==="priceLow"?" selected":"")+'>'+esc(t("sortPriceLow"))+'</option>'
+    +'<option value="stockLow"'+(ui.prodSort==="stockLow"?" selected":"")+'>'+esc(t("sortStockLow"))+'</option>'
+    +'</select></div>'
+    +'<button class="btn" data-act="product-new">'+esc(t("addProduct"))+'</button>'
+    +'<button class="btn secondary small" data-act="csv" data-mod="products">'+esc(t("exportCsv"))+'</button></div>';
+  if(ui.histProduct){ var hp=productById(ui.histProduct); if(hp) h+=priceHistoryHtml(hp); }
+  if(!list.length) return h+'<div class="empty">'+esc(t("noData"))+'</div>';
+  h+='<div class="tablewrap"><table><tr><th>'+esc(t("name"))+'</th><th>'+esc(t("category"))+'</th><th>'+esc(t("brand"))+' / '+esc(t("model"))+'</th>'
+    +'<th class="num">'+esc(t("purchaseCost"))+'</th><th class="num">'+esc(t("sellingPrice"))+'</th><th class="num">'+esc(t("margin"))+'</th>'
+    +'<th class="num">'+esc(t("stock"))+'</th><th>'+esc(t("supplier"))+'</th><th>'+esc(t("actions"))+'</th></tr>';
+  list.forEach(function(p){
+    var sup=supplierById(p.supplierId); var low=num(p.qty)<=num(p.minStock);
+    var margin=num(p.cost)>0?(((num(p.price)-num(p.cost))/num(p.cost))*100).toFixed(1)+"%":"—";
+    h+='<tr><td class="wrapcell"><strong>'+esc(p.name)+'</strong>'+(p.demo?' <span class="pill warn">'+esc(t("demoTag"))+'</span>':'')+(p.notes?'<br><small style="color:var(--muted)">'+esc(p.notes)+'</small>':'')+'</td>'
+      +'<td>'+esc(p.category||"—")+'</td><td>'+esc([p.brand,p.model].filter(Boolean).join(" / ")||"—")+'</td>'
+      +'<td class="num">'+money(p.cost)+'</td><td class="num">'+money(p.price)+'</td><td class="num">'+margin+'</td>'
+      +'<td class="num">'+fmtN(p.qty)+(low?' <span class="pill bad">'+esc(t("lowStock"))+'</span>':'')+'<br><small style="color:var(--muted)">'+esc(t("minStock"))+': '+fmtN(p.minStock)+'</small></td>'
+      +'<td>'+esc(sup?sup.name:"—")+'</td>'
+      +'<td><div class="rowflex" style="gap:6px;flex-wrap:nowrap">'
+      +'<button class="btn secondary small" data-act="product-edit" data-id="'+p.id+'">'+esc(t("edit"))+'</button>'
+      +'<button class="btn secondary small" data-act="product-adjust" data-id="'+p.id+'">'+esc(t("adjustStock"))+'</button>'
+      +'<button class="btn secondary small" data-act="product-hist" data-id="'+p.id+'">'+esc(t("priceHistory"))+'</button>'
+      +'<button class="btn danger small" data-act="product-del" data-id="'+p.id+'">'+esc(t("delete"))+'</button>'
+      +'</div></td></tr>';
+  });
+  return h+'</table></div>';
+}
+
+/* ---------- products list: sort ---------- */
+T.en.sortName="Name A-Z"; T.en.sortPriceHigh="Price — high"; T.en.sortPriceLow="Price — low"; T.en.sortStockLow="Stock — low";
+T.ar.sortName="الاسم أ-ي"; T.ar.sortPriceHigh="السعر — الأعلى"; T.ar.sortPriceLow="السعر — الأقل"; T.ar.sortStockLow="المخزون — الأقل";
+if(!ui.prodSort) ui.prodSort="";
+document.addEventListener("change", function(e){
+  if(e.target.id==="prodSortSel"){ ui.prodSort=e.target.value; render(); }
+});
