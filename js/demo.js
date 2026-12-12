@@ -1,24 +1,21 @@
 /* Epsilon — demo bootstrap. Loaded only by app.html.
-   Opening app.html?demo=1 on a browser that has no admin account creates a
-   demo admin (demo / demo1234), loads the records labelled DEMO and signs in,
-   so a visitor lands inside a working system instead of a sign-in wall.
-   If this browser already has an admin, nothing here runs. */
+   Opening app.html?demo=1 always drops the visitor straight into a working
+   system: it makes sure a demo admin exists, signs it in, and loads the
+   records labelled DEMO the first time. A returning visitor keeps whatever
+   they did, and is signed in again instead of hitting the sign-in wall. */
 (function(){
   if(location.search.indexOf("demo")<0) return;
   try{
-    var hasAdmin = DB.users.some(function(u){ return u.role==="admin" && u.passwordHash; });
-    if(hasAdmin) return;
     var a = DB.users.filter(function(u){ return u.role==="admin"; })[0];
     if(!a){ a={id:"u1",name:"Demo Admin",username:"demo",role:"admin",active:true,phone:"",email:""}; DB.users.unshift(a); }
     a.name="Demo Admin"; a.username="demo"; a.passwordHash=hashPw("demo1234");
     a.active=true; a.mustChange=false;
     DB.settings.lang="ar"; DB.settings.userId=a.id;
     save(); setSession(a.id);
-    if(typeof loadDemo==="function") loadDemo();
+    if(!DB.products.length && typeof loadDemo==="function") loadDemo();
     render();
   }catch(e){ /* leave the normal sign-in screen in place */ }
 })();
-
 /* =====================================================================
    Epsilon — returns (credit notes) and sales sorting.
    Loaded after js/app.js and js/demo.js. Everything here is additive: the
