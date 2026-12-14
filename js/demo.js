@@ -343,7 +343,8 @@ document.addEventListener("change", function(e){
     + '#app .tablewrap td:not([data-l]){display:block}'
     + '#app .tablewrap td[colspan]{display:block;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}'
     + '#app .tablewrap td[colspan]::before{display:none}'
-    + '#app .tablewrap td .rowflex{flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px!important}'    + '#app .tablewrap td[colspan] small{white-space:normal!important;display:block;line-height:1.6}'    + '#app .tablewrap td{flex-wrap:wrap}'    + '#app .tablewrap td[data-l]::before{flex:0 0 38%}'
+    + '#app .tablewrap td .rowflex{flex-wrap:wrap!important;justify-content:flex-start!important;gap:6px!important}'    + '#app .tablewrap td[colspan] small{white-space:normal!important;display:block;line-height:1.6}'    + '#app .tablewrap td{flex-wrap:wrap}'
+    + '#app .tablewrap td.num{flex-wrap:nowrap;white-space:nowrap}'    + '#app .tablewrap td[data-l]::before{flex:0 0 38%}'
     + '#app .tablewrap tr:has(td[colspan]){border-top:0;border-radius:0 0 12px 12px;margin-top:-11px;padding-top:0}'
     + '}';
   var st = document.createElement('style');
