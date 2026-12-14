@@ -323,3 +323,155 @@ if(!ui.prodSort) ui.prodSort="";
 document.addEventListener("change", function(e){
   if(e.target.id==="prodSortSel"){ ui.prodSort=e.target.value; render(); }
 });
+
+
+/* =====================================================================
+   Epsilon — phone-friendly tables and list sorting.
+   Loaded after js/app.js. The wide data tables become cards on a phone:
+   every cell keeps its column name, the row stays one block, and the
+   invoice item line reads in full. Desktop is untouched.
+   ===================================================================== */
+(function () {
+  var CSS = ''
+    + '@media (max-width:760px){'
+    + '#app .tablewrap{overflow:visible;border:0;background:none}'
+    + '#app .tablewrap table{display:block;width:100%;border:0}'
+    + '#app .tablewrap tr{display:block;border:1px solid var(--line);border-radius:12px;background:#fff;padding:10px 12px;margin:0 0 10px}'
+    + '#app .tablewrap tr:first-child{display:none}'
+    + '#app .tablewrap td{display:flex;gap:12px;align-items:flex-start;justify-content:space-between;border:0;padding:3px 0;text-align:start!important;white-space:normal;overflow-wrap:anywhere}'
+    + '#app .tablewrap td[data-l]::before{content:attr(data-l);flex:0 0 42%;font-size:12px;line-height:1.5;opacity:.62}'
+    + '#app .tablewrap td:not([data-l]){display:block}'
+    + '#app .tablewrap td[colspan]{display:block;border-top:1px dashed var(--line);margin-top:6px;padding-top:8px}'
+    + '#app .tablewrap td[colspan]::before{display:none}'
+    + '#app .tablewrap td .rowflex{flex-wrap:wrap;justify-content:flex-start}'
+    + '#app .tablewrap tr:has(td[colspan]){border-top:0;border-radius:0 0 12px 12px;margin-top:-11px;padding-top:0}'
+    + '}';
+  var st = document.createElement('style');
+  st.textContent = CSS;
+  document.head.appendChild(st);
+
+  function numFrom(s) {
+    var t = String(s == null ? '' : s)
+      .replace(/[\u0660-\u0669]/g, function (d) { return String(d.charCodeAt(0) - 0x660); })
+      .replace(/[\u06F0-\u06F9]/g, function (d) { return String(d.charCodeAt(0) - 0x6F0); })
+      .replace(/[^\d.\-]/g, '');
+    var n = parseFloat(t);
+    return isNaN(n) ? 0 : n;
+  }
+
+  function labelTables() {
+    var tables = document.querySelectorAll('#app table');
+    [].forEach.call(tables, function (t) {
+      var head = t.querySelector('tr');
+      if (!head || !head.children.length) return;
+      if (head.children[0].tagName !== 'TH') return;
+      var names = [].map.call(head.children, function (c) { return c.innerText.trim(); });
+      [].forEach.call(t.querySelectorAll('tr'), function (tr) {
+        var cells = [].slice.call(tr.children);
+        if (!cells.length || cells[0].tagName === 'TH') return;
+        cells.forEach(function (c, i) {
+          if (names[i] && !c.hasAttribute('colspan')) c.setAttribute('data-l', names[i]);
+        });
+      });
+    });
+  }
+
+  /* ---- sorting for the lists that do not have it yet ---- */
+  var SORTS = {
+    customers: [
+      { v: 'name', key: 'name', col: 0 },
+      { v: 'bal-desc', key: 'balance', col: 4, dir: -1 },
+      { v: 'bal-asc', key: 'balance', col: 4, dir: 1 }
+    ],
+    suppliers: [
+      { v: 'name', key: 'name', col: 0 },
+      { v: 'bal-desc', key: 'balance', col: 4, dir: -1 },
+      { v: 'bal-asc', key: 'balance', col: 4, dir: 1 }
+    ],
+    inventory: [
+      { v: 'name', key: 'product', col: 0 },
+      { v: 'qty-asc', key: 'quantity', col: 2, dir: 1 },
+      { v: 'qty-desc', key: 'quantity', col: 2, dir: -1 },
+      { v: 'val-desc', key: 'stockValue', col: 5, dir: -1 }
+    ]
+  };
+  var choice = {};
+
+  function sortRows(table, spec) {
+    var rows = [].slice.call(table.querySelectorAll('tr')).filter(function (tr) {
+      return tr.children.length && tr.children[0].tagName !== 'TH';
+    });
+    rows.sort(function (a, b) {
+      if (spec.key === 'name' || spec.key === 'product') {
+        var x = (a.children[spec.col] || {}).innerText || '';
+        var y = (b.children[spec.col] || {}).innerText || '';
+        return x.trim().localeCompare(y.trim(), 'ar');
+      }
+      var ax = numFrom((a.children[spec.col] || {}).innerText);
+      var bx = numFrom((b.children[spec.col] || {}).innerText);
+      return (ax - bx) * (spec.dir || 1);
+    });
+    var head = table.querySelector('tr');
+    rows.forEach(function (r) { table.appendChild(r); });
+    if (head && head.parentNode === table) table.insertBefore(head, table.firstChild);
+  }
+
+  function addSortControl() {
+    var view = ui.view;
+    var list = SORTS[view];
+    if (!list) return;
+    var bar = document.querySelector('#app .toolbar');
+    var table = document.querySelector('#app .tablewrap table');
+    if (!bar || !table) return;
+    var sel = document.getElementById('epsSortSel');
+    if (!sel) {
+      sel = document.createElement('select');
+      sel.id = 'epsSortSel';
+      sel.setAttribute('aria-label', t('sortBy'));
+      sel.style.cssText = 'padding:10px 12px;border:1px solid var(--line);border-radius:10px;font:inherit;font-size:16px;background:#fff;color:inherit';
+      var wrap = document.createElement('div');
+      wrap.className = 'fld';
+      var lab = document.createElement('label');
+      lab.textContent = t('sortBy');
+      wrap.appendChild(lab);
+      wrap.appendChild(sel);
+      bar.appendChild(wrap);
+      sel.addEventListener('change', function () {
+        choice[view] = sel.value;
+        applySort();
+      });
+    }
+    sel.innerHTML = list.map(function (o) {
+      var label = o.key === 'name' ? t('name') : o.key === 'product' ? t('product') : t(o.key);
+      if (o.v === 'bal-desc' || o.v === 'qty-desc' || o.v === 'val-desc') label += ' ↓';
+      if (o.v === 'bal-asc' || o.v === 'qty-asc') label += ' ↑';
+      return '<option value="' + o.v + '">' + label + '</option>';
+    }).join('');
+    if (!choice[view]) choice[view] = list[0].v;
+    sel.value = choice[view];
+  }
+
+  function applySort() {
+    var view = ui.view, list = SORTS[view];
+    if (!list) return;
+    var spec = list.filter(function (o) { return o.v === (choice[view] || list[0].v); })[0] || list[0];
+    var table = document.querySelector('#app .tablewrap table');
+    if (table) sortRows(table, spec);
+  }
+
+  function post() {
+    try { labelTables(); } catch (e) {}
+    try { addSortControl(); applySort(); } catch (e) {}
+  }
+
+  var orig = window.render;
+  if (typeof orig === 'function') {
+    window.render = function () {
+      var out = orig.apply(this, arguments);
+      post();
+      return out;
+    };
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', post);
+  else post();
+})();
